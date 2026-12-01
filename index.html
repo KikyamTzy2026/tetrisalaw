@@ -82,6 +82,7 @@ button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:
   <label>🤖 Solo vs AI — choose difficulty</label>
   <div class="row" id="aiLv"></div>
   <button class="go" id="aiGo" style="width:100%">Play vs AI</button>
+  <button id="prGo" style="width:100%;margin-top:8px">🎯 Free Play (Practice)</button>
  </div>
 </div>
 
@@ -207,7 +208,7 @@ const level=()=>1+(prof.xp/150|0),RN=['ROOKIE','AMATEUR','PRO','ELITE','LEGEND']
 /* ---------- network: existing tetrisRooms schema only ---------- */
 const myId='p_'+Math.random().toString(36).slice(2,9);
 let sel='1v1',roomId,mode='1v1',teamSize=1,myTeam,mySlot,myName='Player',hostId,roomRef,pH,sH,hH,G1,running=0,started=0,ended=0,raf,lastSync=0,players={},panels={},ready=0,last,t0,soft=0,gH,resDone=0,lostShown=0,taunt='',rsubTxt='';const H={dir:0,t:0};
-let AIM=0,GA=null,AI={},aiLv=1,cdIv;
+let AIM=0,PR=0,GA=null,AI={},aiLv=1,cdIv;
 const FFA=()=>mode==='FFA';
 /* kalaban? FFA = lahat ng iba; team mode = ibang team */
 const foe=(id,p)=>FFA()?id!==myId:p.team!==myTeam;
@@ -248,7 +249,7 @@ function roster(){const h=hostId===myId,ff=FFA(),all=Object.values(players);
  $('ws').textContent=h?(ok?'Ready — start whenever you like.':'Waiting for at least 1 player on each team…'):'Waiting for the host to start…'}
 $('start').onclick=()=>{if(hostId===myId&&roomRef)roomRef.child('status').set('starting')};
 $('cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(roomId);$('cp').textContent='Copied!';setTimeout(()=>$('cp').textContent='Copy',1200)};
-function cleanup(){running=0;started=0;ended=0;cancelAnimationFrame(raf);clearInterval(cdIv);AIM=0;GA=null;$('opps').classList.remove('one');
+function cleanup(){running=0;started=0;ended=0;cancelAnimationFrame(raf);clearInterval(cdIv);AIM=0;PR=0;GA=null;$('opps').classList.remove('one');
  if(roomRef){roomRef.child('players').off('value',pH);roomRef.child('status').off('value',sH);roomRef.child('hostId').off('value',hH);roomRef.child('players/'+myId+'/incomingGarbage').off('value',gH);
   if(hostId===myId)roomRef.child('players').get().then(s=>{const p=s.val()||{};delete p[myId];const r=Object.keys(p);if(r.length)roomRef.child('hostId').set(r[0])});
   roomRef.child('players/'+myId).onDisconnect().cancel();roomRef.child('players/'+myId).remove();if(myTeam)roomRef.child('teamCounts/'+myTeam).transaction(c=>Math.max((c||1)-1,0))}
@@ -273,9 +274,12 @@ function result(win,final){
  if(!resDone){resDone=1;
   const pool=LOSE.slice();if(teamSize>1&&!FFA())pool[0]='HAHA VOVO TEAM! 🤣';
   taunt=pool[Math.random()*pool.length|0];
+  if(PR){taunt='GAME OVER';rsubTxt=`Free Play · Score ${G1.sc} · Lines ${G1.ln} · Time ${$('tm').textContent} (walang XP)`;snd(120,.5,'sawtooth',.08)}
+  else{
   const xp=(win?60:20)+(G1?G1.ln*2:0)+(AIM&&win?[0,10,25,45][aiLv]:0);prof.xp+=xp;win?prof.w++:prof.l++;saveProf();
   rsubTxt=`${AIM?'vs AI '+AIC[aiLv].name+' · ':''}+${xp} XP · Lv ${level()} · ${prof.w}W/${prof.l}L (this device)`;
-  snd(win?880:120,.5,win?'triangle':'sawtooth',.08)}
+  snd(win?880:120,.5,win?'triangle':'sawtooth',.08)}}
+ $('again').textContent=PR?'Play Again':'Rematch';
  const t=win?'YOU WIN!':taunt;$('rt').textContent=t;$('rt').classList.toggle('long',t.length>22);
  let sub=rsubTxt;
  if(final){$('again').classList.toggle('hide',hostId!==myId);$('spec').classList.add('hide');if(hostId!==myId)sub+=' — waiting for host to rematch'}
@@ -293,7 +297,7 @@ function checkEnd(){if(ended||!running||!ready)return;
  const aD=aA===0,bD=aB===0;if(!aD&&!bD)return;ended=1;running=0;cancelAnimationFrame(raf);roomRef.child('status').set('ended');
  const myDown=myTeam==='A'?aD:bD,win=!myDown&&!(aD&&bD);
  result(win,1)}
-$('again').onclick=()=>{$('again').classList.add('hide');if(AIM){startAI(aiLv);return}if(hostId!==myId||!roomRef)return;roomRef.child('players').get().then(s=>{const p=s.val()||{},u={};Object.keys(p).forEach(i=>{u['players/'+i+'/gameOver']=false;u['players/'+i+'/score']=0;u['players/'+i+'/lines']=0;u['players/'+i+'/incomingGarbage']=0});u.status='starting';roomRef.update(u)})};
+$('again').onclick=()=>{$('again').classList.add('hide');if(AIM){startAI(PR?-1:aiLv);return}if(hostId!==myId||!roomRef)return;roomRef.child('players').get().then(s=>{const p=s.val()||{},u={};Object.keys(p).forEach(i=>{u['players/'+i+'/gameOver']=false;u['players/'+i+'/score']=0;u['players/'+i+'/lines']=0;u['players/'+i+'/incomingGarbage']=0});u.status='starting';roomRef.update(u)})};
 function push(f){const n=performance.now();if(!roomRef||!G1||(!f&&n-lastSync<80))return;lastSync=n;const g=G1,p=g.p;
  roomRef.child('players/'+myId).update({board:g.b.map(w=>w.map(c=>c?(COL[c]||c):'0').join(',')),cur:{m:mat(p.t,p.r),color:COL[p.t],x:p.x,y:p.y},score:g.sc,lines:g.ln,gameOver:!!g.dead,name:myName,team:myTeam,slot:mySlot})}
 function done(a){const g=G1;if(g.m)fx(g.m);if(a>0)send(a);push(1);if(g.dead){fx('K.O.');snd(100,.5,'sawtooth',.08)}}
@@ -370,6 +374,7 @@ const AIC=[
 $('aiLv').innerHTML=AIC.map((c,i)=>`<button class="a${i===aiLv?' on':''}" data-l="${i}">${c.name[0]+c.name.slice(1).toLowerCase()}</button>`).join('');
 $('aiLv').onclick=e=>{const l=e.target.dataset.l;if(l==null)return;aiLv=+l;document.querySelectorAll('.a').forEach(b=>b.classList.toggle('on',+b.dataset.l===aiLv))};
 $('aiGo').onclick=()=>startAI(aiLv);
+$('prGo').onclick=()=>startAI(-1);
 function aiEval(grid,n,lv){const c=AIC[lv],w=c.w;let agg=0,holes=0,bump=0;const hs=[];
  for(let x=0;x<10;x++){let h=0,seen=0;for(let y=0;y<20;y++){if(grid[y][x]){if(!h)h=20-y;seen=1}else if(seen)holes++}hs.push(h);agg+=h}
  for(let x=0;x<9;x++)bump+=Math.abs(hs[x]-hs[x+1]);const mx=Math.max(...hs);
@@ -413,14 +418,15 @@ function aiTick(now,dt){const g=GA;if(!g||g.dead)return;const c=AIC[aiLv];MUTE=1
   if(now-AI.acc>=c.step){AI.acc=now;aiStep(g)}
  }finally{MUTE=0}}
 function drawAI(){if(!panels.ai||!GA)return;paint(panels.ai,GA.b,14,GA.dead?null:pcOf(GA.p));const o=$('o_ai');if(!o)return;o.querySelector('.sc').textContent=GA.sc;o.classList.toggle('out',!!GA.dead)}
-function startAI(lv){getName();AIM=1;aiLv=lv;mode='AI';teamSize=1;roomId='AI';hostId=myId;myTeam='A';roomRef=null;
+function startAI(lv){getName();AIM=1;PR=lv<0?1:0;if(!PR)aiLv=lv;mode='AI';teamSize=1;roomId='AI';hostId=myId;myTeam='A';roomRef=null;
  started=1;ended=0;running=0;ready=0;resDone=0;lostShown=0;players={};H.dir=0;soft=0;
- G1=new Game();G1.pl=1;GA=new Game();AI={plan:null,pid:-1,acc:0,thinkAt:0,stuck:0,sig:'',has:0};
+ G1=new Game();G1.pl=1;GA=PR?null:new Game();AI={plan:null,pid:-1,acc:0,thinkAt:0,stuck:0,sig:'',has:0};
  show('game');$('res').classList.add('hide');$('spec').classList.add('hide');
- $('mn').textContent=myName;avatar($('mav'),myName);const rl=level(),st=Math.min(5,Math.ceil(rl/2));$('mr').textContent=`RANK ${rl} (${RN[st-1]})`;$('stars').textContent='★'.repeat(st)+'☆'.repeat(5-st);$('rc').textContent='VS AI';
+ $('mn').textContent=myName;avatar($('mav'),myName);const rl=level(),st=Math.min(5,Math.ceil(rl/2));$('mr').textContent=`RANK ${rl} (${RN[st-1]})`;$('stars').textContent='★'.repeat(st)+'☆'.repeat(5-st);$('rc').textContent=PR?'FREE':'VS AI';
  const o=$('opps');o.classList.add('one');
- o.innerHTML=`<div class="opp" id="o_ai"><div class="oh"><div class="av"></div><span>🤖 AI ${AIC[lv].name}</span></div><canvas width="140" height="280"></canvas><div class="sc">0</div></div>`;
- avatar(o.querySelector('.av'),'AI');panels={ai:o.querySelector('canvas').getContext('2d')};ready=1;
+ if(PR){o.innerHTML='';panels={};ready=1}else{
+ o.innerHTML=`<div class="opp" id="o_ai"><div class="oh"><div class="av"></div><span>🤖 AI ${AIC[aiLv].name}</span></div><canvas width="140" height="280"></canvas><div class="sc">0</div></div>`;
+ avatar(o.querySelector('.av'),'AI');panels={ai:o.querySelector('canvas').getContext('2d')};ready=1}
  let n=3;fx(n);clearInterval(cdIv);
  cdIv=setInterval(()=>{n--;if(n>0)fx(n);else{clearInterval(cdIv);fx('GO!');snd(660,.2);running=1;t0=last=performance.now();raf=requestAnimationFrame(loop)}},700)}
 function drawHint(){const pl=CHEAT.plan;if(!pl)return;const s=28;bc.save();bc.lineWidth=3;
