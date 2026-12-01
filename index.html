@@ -164,7 +164,7 @@ class Game{
  hit(t,r,x,y){return SH[t][r].some(([a,c])=>{const X=x+a,Y=y+c;return X<0||X>9||Y>19||(Y>=0&&this.b[Y][X])})}
  reset(){if(this.rs++<15)this.gt=0}
  go(d){const p=this.p;if(!this.hit(p.t,p.r,p.x+d,p.y)){p.x+=d;this.tsp=0;this.reset();snd(200,.03)}}
- rot(d){const p=this.p;if(p.t==='O')return;const to=(p.r+d+4)%4;for(const k of(p.t==='I'?KI:KJ)[''+p.r+to].split(' ')){const[kx,ky]=k.split(',').map(Number);if(!this.hit(p.t,to,p.x+kx,p.y-ky)){p.r=to;p.x+=kx;p.y-=ky;this.tsp=1;this.reset();snd(330,.04);return}}}
+ rot(d){const p=this.p;if(p.t==='O')return;const to=(p.r+d+4)%4;const ks=(p.t==='I'?KI:KJ)[''+p.r+to].split(' ');for(let i=0;i<ks.length;i++){const[kx,ky]=ks[i].split(',').map(Number);if(!this.hit(p.t,to,p.x+kx,p.y-ky)){p.r=to;p.x+=kx;p.y-=ky;this.tsp=1;this.kk=i;this.reset();snd(330,.04);return}}}
  down(){const p=this.p;if(!this.hit(p.t,p.r,p.x,p.y+1)){p.y++;this.tsp=0;return 1}}
  gy(){const p=this.p;let y=p.y;while(!this.hit(p.t,p.r,p.x,y+1))y++;return y}
  hard(){const y=this.gy();this.sc+=(y-this.p.y)*2;this.p.y=y;return this.lock()}
@@ -172,18 +172,20 @@ class Game{
  update(dt,soft){const g=soft?Math.min(40,this.g()):this.g(),p=this.p;this.acc+=dt;
   while(this.acc>=g){this.acc-=g;if(this.down()){if(soft)this.sc++}else{this.acc=0;break}}
   if(this.hit(p.t,p.r,p.x,p.y+1)){this.gt+=dt;if(this.gt>500)return this.lock()}else this.gt=0;return null}
- lock(){const{t,r,x,y}=this.p;let ts=0;
-  if(t==='T'&&this.tsp){let c=0;for(const[dx,dy]of[[0,0],[2,0],[0,2],[2,2]]){const X=x+dx,Y=y+dy;if(X<0||X>9||Y>19||(Y>=0&&this.b[Y][X]))c++}ts=c>=3}
+ lock(){const{t,r,x,y}=this.p;let ts=0,mini=0;
+  if(t==='T'&&this.tsp){const occ=([dx,dy])=>{const X=x+dx,Y=y+dy;return X<0||X>9||Y>19||(Y>=0&&this.b[Y][X])};
+   const c=[[0,0],[2,0],[0,2],[2,2]].filter(occ).length,fr=[[[0,0],[2,0]],[[2,0],[2,2]],[[0,2],[2,2]],[[0,0],[0,2]]][r].filter(occ).length;
+   ts=c>=3;mini=ts&&fr<2&&this.kk!==4}
   for(const[a,c]of SH[t][r])if(y+c>=0)this.b[y+c][x+a]=t;
   const keep=this.b.filter(w=>w.some(c=>!c)),n=20-keep.length;while(keep.length<20)keep.unshift(Array(10).fill(''));this.b=keep;
   let atk=0,m='';snd(140,.06);
-  if(n){this.cb++;const hard=n===4||ts;atk=ts?[0,2,4,6][n]:[0,0,1,2,4][n];
+  if(n){this.cb++;const hard=n===4||ts;atk=ts?(mini?[0,0,1,2][n]:[0,2,4,6][n]):[0,0,1,2,4][n];
    if(hard&&this.b2){atk++;m='B2B '}this.b2=hard?1:0;atk+=CB[Math.min(this.cb,11)];
-   m+=(ts?'T-SPIN ':'')+['','SINGLE','DOUBLE','TRIPLE','TETRIS'][n]+(this.cb>0?' x'+this.cb:'');
-   this.sc+=((ts?[0,800,1200,1600]:[0,100,300,500,800])[n]*(this.lv+1)*(this.b2&&hard?1.5:1)|0)+50*this.cb;this.ln+=n;
+   m+=(ts?(mini?'T-SPIN MINI ':'T-SPIN '):'')+['','SINGLE','DOUBLE','TRIPLE','TETRIS'][n]+(this.cb>0?' x'+this.cb:'');
+   this.sc+=((ts?(mini?[0,200,400,0]:[0,800,1200,1600]):[0,100,300,500,800])[n]*(this.lv+1)*(this.b2&&hard?1.5:1)|0)+50*this.cb;this.ln+=n;
    if(this.b.every(w=>w.every(c=>!c))){atk+=10;m='PERFECT CLEAR!';this.sc+=2000}
    snd(440+n*110,.2,'triangle',.07)
-  }else{this.cb=-1;if(ts){m='T-SPIN';this.sc+=400}}
+  }else{this.cb=-1;if(ts){m=mini?'T-SPIN MINI':'T-SPIN';this.sc+=mini?100:400}}
   if(atk>0&&this.inc>0){const c=Math.min(this.inc,atk);this.inc-=c;atk-=c}
   if(!n&&this.inc>0){const k=Math.min(this.inc,8),h=Math.random()*10|0;this.inc-=k;snd(90,.25,'sawtooth',.08);
    for(let i=0;i<k;i++){if(this.b[0].some(c=>c))this.dead=1;this.b.shift();const w=Array(10).fill('G');w[h]='';this.b.push(w)}}
