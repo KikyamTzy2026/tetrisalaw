@@ -90,6 +90,8 @@ body[class*=fx-] #me.hit{animation:hits .5s}@keyframes hits{50%{box-shadow:0 0 1
 body[class*=fx-] #bgfx i{opacity:.28}body[class*=fx-] #bgfx::after{box-shadow:0 0 6px 1px #ff5fe066;opacity:.7}
 .fx-kid #bw.danger::after{content:'Ingat! 🌟'}
 .fx-off #bw.danger::after{display:none}.fx-off #me.hit{animation:none}.fx-off #pf{display:none}
+.spec #me,.spec #tc,.spec #hlp{display:none!important}
+#opps.spec{max-width:1000px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 </style></head><body>
 <h1>MAKOYX TETRIS</h1>
 
@@ -98,7 +100,7 @@ body[class*=fx-] #bgfx i{opacity:.28}body[class*=fx-] #bgfx::after{box-shadow:0 
  <label>✨ Visual effects (eye-friendly)</label><div class="row" id="fxm"></div>
  <div class="row" id="modes"></div>
  <button class="go" id="cr" style="width:100%">Create Room</button>
- <div class="row"><input id="jc" maxlength="5" placeholder="ROOM CODE" style="text-transform:uppercase"><button id="jn">Join</button></div>
+ <div class="row"><input id="jc" maxlength="5" placeholder="ROOM CODE" style="text-transform:uppercase"><button id="jn">Join</button><button id="sp">👁 Watch</button></div>
  <div id="tch" class="hide"></div><div id="ls"></div>
  <div id="aiBox">
   <label>🤖 Solo vs AI — choose difficulty</label>
@@ -129,7 +131,7 @@ body[class*=fx-] #bgfx i{opacity:.28}body[class*=fx-] #bgfx::after{box-shadow:0 
   <div id="opps"></div>
  </div>
  <div id="tc"><button data-a="L">◀</button><button data-a="SD">▼</button><button data-a="R">▶</button><button data-a="CCW">↺</button><button data-a="CW">↻</button><button data-a="HOLD">H</button><button data-a="HD">⤓</button><button data-a="TSPIN">T</button></div>
- <p style="font-size:12px;margin-top:8px;text-shadow:0 1px 0 #000">←→ move · ↓ soft · ↑/X rotate · Z counter · Space hard drop · C hold · A 180° · T auto T-spin</p>
+ <p id="hlp" style="font-size:12px;margin-top:8px;text-shadow:0 1px 0 #000">←→ move · ↓ soft · ↑/X rotate · Z counter · Space hard drop · C hold · A 180° · T auto T-spin</p>
 </div>
 
 <div id="res" class="hide"><h2 id="rt"></h2><div id="rsub"></div><div class="row"><button class="go hide" id="again">Rematch</button><button class="hide" id="spec">Spectate</button><button id="back">Return to Lobby</button></div></div>
@@ -182,7 +184,7 @@ class Game{
  get lv(){return this.ln/10|0}
  g(){const v=Math.max(60,800*Math.pow(.85,this.lv));return CHEAT.slow&&this.pl?v*3:v}
  bag(){while(this.q.length<7){const a=[...'IOTSZJL'];for(let i=6;i;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}this.q.push(...a)}}
- spawn(t){this.pid=(this.pid||0)+1;this.bag();t=t||this.q.shift();this.bag();this.p={t,r:0,x:3,y:0};this.tsp=0;this.gt=0;this.rs=0;this.acc=0;if(this.hit(t,0,3,0))this.dead=1}
+ spawn(t){this.pid=(this.pid||0)+1;this.bag();t=t||this.q.shift();this.bag();this.p={t,r:0,x:3,y:0};this.tsp=0;this.gt=0;this.rs=0;this.acc=0;if(this.hit(t,0,3,0)){const o=[-1,-2].find(y=>!this.hit(t,0,3,y));if(o==null)this.dead=1;else this.p.y=o}}
  hit(t,r,x,y){return SH[t][r].some(([a,c])=>{const X=x+a,Y=y+c;return X<0||X>9||Y>19||(Y>=0&&this.b[Y][X])})}
  reset(){if(this.rs++<15)this.gt=0}
  go(d){const p=this.p;if(!this.hit(p.t,p.r,p.x+d,p.y)){p.x+=d;this.tsp=0;this.reset();snd(200,.03)}}
@@ -201,6 +203,7 @@ class Game{
    const c=[[0,0],[2,0],[0,2],[2,2]].filter(occ).length,fr=[[[0,0],[2,0]],[[2,0],[2,2]],[[0,2],[2,2]],[[0,0],[0,2]]][r].filter(occ).length;
    ts=c>=3;mini=ts&&fr<2&&this.kk!==4}
   for(const[a,c]of SH[t][r])if(y+c>=0)this.b[y+c][x+a]=t;
+  if(SH[t][r].every(([a,c])=>y+c<0))this.dead=1;
   const full=[];this.b.forEach((w,i)=>{if(w.every(c=>c))full.push([i,w.slice()])});const keep=this.b.filter(w=>w.some(c=>!c)),n=20-keep.length;while(keep.length<20)keep.unshift(Array(10).fill(''));this.b=keep;
   let atk=0,m='';snd(140,.06);this.ev={cl:full,gi:0,pc:0,ts:ts?(mini?1:2):0,n,cx:(x+1.5)*28,cy:(y+1.5)*28};
   if(n){this.cb++;const hard=n===4||ts;atk=ts?(mini?[0,0,1,2][n]:[0,2,4,6][n]):[0,0,1,2,4][n];
@@ -212,7 +215,7 @@ class Game{
   }else{this.cb=-1;if(ts){m=mini?'T-SPIN MINI':'T-SPIN';this.sc+=mini?100:400}}
   if(atk>0&&this.inc>0){const c=Math.min(this.inc,atk);this.inc-=c;atk-=c}
   if(!n&&this.inc>0){const k=Math.min(this.inc,8),h=Math.random()*10|0;this.inc-=k;this.ev.gi=k;snd(90,.25,'sawtooth',.08);
-   for(let i=0;i<k;i++){if(this.b[0].some(c=>c))this.dead=1;this.b.shift();const w=Array(10).fill('G');w[h]='';this.b.push(w)}}
+   for(let i=0;i<k;i++){if(this.b[1].some(c=>c))this.dead=1;this.b.shift();const w=Array(10).fill('G');w[h]='';this.b.push(w)}}
   this.m=m;if(ts)snd(880,.25,'triangle',.08);this.can=1;this.spawn();return atk}
 }
 /* ---------- render ---------- */
@@ -234,7 +237,7 @@ const level=()=>1+(prof.xp/150|0),RN=['ROOKIE','AMATEUR','PRO','ELITE','LEGEND']
 /* ---------- network: existing tetrisRooms schema only ---------- */
 const myId='p_'+Math.random().toString(36).slice(2,9);
 let sel='1v1',roomId,mode='1v1',teamSize=1,myTeam,mySlot,myName='Player',hostId,roomRef,pH,sH,hH,G1,running=0,started=0,ended=0,raf,lastSync=0,players={},panels={},ready=0,last,t0,soft=0,gH,resDone=0,lostShown=0,taunt='',rsubTxt='';const H={dir:0,t:0};
-let AIM=0,PR=0,GA=null,AI={},aiLv=1,cdIv;
+let SPEC=0,SK='',AIM=0,PR=0,GA=null,AI={},aiLv=1,cdIv;
 const FFA=()=>mode==='FFA';
 /* kalaban? FFA = lahat ng iba; team mode = ibang team */
 const foe=(id,p)=>FFA()?id!==myId:p.team!==myTeam;
@@ -247,9 +250,20 @@ const need=()=>{if(!db){ls('Firebase failed to load.');return 0}return 1};
 $('cr').onclick=()=>{if(!need())return;getName();mode=sel;teamSize=TS[mode];roomId=Math.random().toString(36).slice(2,7).toUpperCase();myTeam='A';mySlot=1;hostId=myId;roomRef=db.ref('tetrisRooms/'+roomId);
  roomRef.set({createdAt:Date.now(),status:'waiting',mode,teamSize,hostId:myId,teamCounts:{A:1,B:0},players:{[myId]:{name:myName,team:'A',slot:1,joined:true}}}).then(()=>{roomRef.child('players/'+myId).onDisconnect().remove();enterWait()}).catch(e=>ls('Error: '+e.message))};
 $('jn').onclick=()=>{if(!need())return;const code=($('jc').value||'').trim().toUpperCase();if(!code){ls('Enter a room code.');return}getName();const ref=db.ref('tetrisRooms/'+code);
- ref.get().then(s=>{if(!s.exists()){ls('Room not found.');return}const d=s.val();if(d.status!=='waiting'){ls('That match already started.');return}
+ ref.get().then(s=>{if(!s.exists()){ls('Room not found.');return}const d=s.val();if(d.status!=='waiting'){ls('Match na-start na — manonood ka bilang spectator.');startSpec(code,d);return}
   roomId=code;roomRef=ref;mode=d.mode||'1v1';teamSize=d.teamSize||TS[mode];hostId=d.hostId;ls('');
   if(FFA())joinTeam('A');else teamChoice(d)})};
+$('sp').onclick=()=>{if(!need())return;const code=($('jc').value||'').trim().toUpperCase();if(!code){ls('Enter a room code.');return}getName();
+ db.ref('tetrisRooms/'+code).get().then(s=>{if(!s.exists()){ls('Room not found.');return}ls('');startSpec(code,s.val())})};
+/* SPECTATOR: read-only, walang sinusulat sa Firebase; pwede kahit started na ang match */
+function startSpec(code,d){SPEC=1;roomId=code;roomRef=db.ref('tetrisRooms/'+code);mode=d.mode||'1v1';teamSize=d.teamSize||TS[mode];hostId=d.hostId;players=d.players||{};myTeam=mySlot=null;
+ started=1;ended=0;running=0;ready=1;resDone=0;G1=null;SK='';
+ document.body.classList.add('spec');show('game');$('res').classList.add('hide');
+ $('mn').textContent=myName+' 👁';avatar($('mav'),myName);$('mr').textContent='SPECTATOR';$('stars').textContent='';$('rc').textContent=roomId;$('tm').textContent='LIVE';
+ pH=s=>{players=s.val()||{};const k=Object.keys(players).sort().join();if(k!==SK){SK=k;buildOpps();$('opps').classList.add('spec')}drawOpps()};
+ roomRef.child('players').on('value',pH);
+ sH=s=>{const v=s.val();$('tm').textContent=v==='ended'?'END':'LIVE';if(v==='ended'){const w=Object.values(players).filter(p=>!p.gameOver).map(p=>p.name);$('mr').textContent=w.length?('Winner: '+w.join(', ')).slice(0,40):'Match ended'}else $('mr').textContent='SPECTATOR'};
+ roomRef.child('status').on('value',sH)}
 function teamChoice(d){const c=d.teamCounts||{A:0,B:0},b=$('tch');b.classList.remove('hide');
  b.innerHTML=`<div style="margin-top:10px;font-size:12px">Room ${esc(roomId)} — ${esc(mode)} — choose a team</div><div class="row"><button id="pa" ${c.A>=teamSize?'disabled':''}>Team A (${c.A}/${teamSize})</button><button id="pb" ${c.B>=teamSize?'disabled':''}>Team B (${c.B}/${teamSize})</button></div>`;
  $('pa').onclick=()=>joinTeam('A');$('pb').onclick=()=>joinTeam('B')}
@@ -275,10 +289,10 @@ function roster(){const h=hostId===myId,ff=FFA(),all=Object.values(players);
  $('ws').textContent=h?(ok?'Ready — start whenever you like.':'Waiting for at least 1 player on each team…'):'Waiting for the host to start…'}
 $('start').onclick=()=>{if(hostId===myId&&roomRef)roomRef.child('status').set('starting')};
 $('cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(roomId);$('cp').textContent='Copied!';setTimeout(()=>$('cp').textContent='Copy',1200)};
-function cleanup(){running=0;started=0;ended=0;cancelAnimationFrame(raf);clearInterval(cdIv);AIM=0;PR=0;GA=null;$('opps').classList.remove('one');
+function cleanup(){running=0;started=0;ended=0;cancelAnimationFrame(raf);clearInterval(cdIv);AIM=0;PR=0;GA=null;SPEC=0;document.body.classList.remove('spec');$('opps').classList.remove('one','spec');
  if(roomRef){roomRef.child('players').off('value',pH);roomRef.child('status').off('value',sH);roomRef.child('hostId').off('value',hH);roomRef.child('players/'+myId+'/incomingGarbage').off('value',gH);
   if(hostId===myId)roomRef.child('players').get().then(s=>{const p=s.val()||{};delete p[myId];const r=Object.keys(p);if(r.length)roomRef.child('hostId').set(r[0])});
-  roomRef.child('players/'+myId).onDisconnect().cancel();roomRef.child('players/'+myId).remove();if(myTeam)roomRef.child('teamCounts/'+myTeam).transaction(c=>Math.max((c||1)-1,0))}
+  if(!SPEC){roomRef.child('players/'+myId).onDisconnect().cancel();roomRef.child('players/'+myId).remove()}if(myTeam)roomRef.child('teamCounts/'+myTeam).transaction(c=>Math.max((c||1)-1,0))}
  roomRef=roomId=myTeam=mySlot=hostId=null;G1=null;players={};panels={};$('res').classList.add('hide');show('lobby');ls('')}
 $('wl').onclick=$('lv0').onclick=$('back').onclick=cleanup;
 $('spec').onclick=()=>$('res').classList.add('hide');
