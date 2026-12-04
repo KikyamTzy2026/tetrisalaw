@@ -102,7 +102,7 @@ body[class*=fx-] #bgfx i{opacity:.28}body[class*=fx-] #bgfx::after{box-shadow:0 
 #cbt{position:fixed;right:8px;bottom:8px;z-index:25;border-radius:22px;padding:10px 14px;font-size:16px}#cbd{background:#e0457b;border-radius:10px;padding:0 6px;margin-left:6px;font-size:11px}
 @media(max-width:480px){#top{gap:4px}.tb{padding:2px 8px}#banner{padding:4px 6px 4px 4px;min-width:0}#banner .av{width:30px;height:30px;font-size:16px}#lv0{padding:8px 10px}}
 .br{display:flex;gap:8px;overflow:auto;text-align:left}.bc{min-width:112px;flex:1}.bm{background:#1c2030;border-radius:8px;padding:6px;margin:6px 0;font-size:12px}.bm .w{color:#4ade80;font-weight:700}
-#rooms,#trn{display:none!important}#wc{letter-spacing:4px;font-size:30px!important}
+#vis .on{background:linear-gradient(#37d7ff,#0a84c7)}#wc{letter-spacing:4px;font-size:30px!important}
 </style></head><body>
 <h1>MAKOYX TETRIS</h1>
 
@@ -112,8 +112,9 @@ body[class*=fx-] #bgfx i{opacity:.28}body[class*=fx-] #bgfx::after{box-shadow:0 
  <label>Display name</label><input id="nm" maxlength="16" placeholder="Player">
  <label>✨ Visual effects (eye-friendly)</label><div class="row" id="fxm"></div>
  <div class="row" id="modes"></div>
- <button class="go" id="cr" style="width:100%;font-size:16px;padding:14px">➕ CREATE ROOM — kunin ang room code</button>
- <div style="text-align:center;font-size:11px;color:#8a90a3;margin:8px 0 0">— o ilagay ang room code ng kaibigan —</div>
+ <div class="row" id="vis"><button class="on" data-v="pub">🌐 Public</button><button data-v="prv">🔒 Private (code lang)</button></div>
+ <button class="go" id="cr" style="width:100%;font-size:16px;padding:14px">➕ CREATE ROOM</button>
+ <div style="text-align:center;font-size:11px;color:#8a90a3;margin:8px 0 0">— private room? ilagay ang room code —</div>
  <div class="row"><input id="jc" maxlength="5" placeholder="CODE" style="text-transform:uppercase;text-align:center;letter-spacing:5px;font-size:22px;font-weight:700"><button id="jn">Join</button><button id="sp">👁 Watch</button></div>
  <div id="tch" class="hide"></div><div id="ls"></div>
  <div id="aiBox">
@@ -124,7 +125,7 @@ body[class*=fx-] #bgfx i{opacity:.28}body[class*=fx-] #bgfx::after{box-shadow:0 
  </div>
 </div>
 
-<div id="rooms" class="card"><b>🌐 Online Rooms</b><div id="rl" style="margin-top:6px;font-size:12px">…</div></div>
+<div id="rooms" class="card"><b>🌐 Public Rooms</b> <small style="color:#bfe8ff">— tap Join, instant</small><div id="rl" style="margin-top:6px;font-size:12px">…</div></div>
 <div id="trn" class="card"><b>🏆 Tournament</b> <small id="tmin" style="color:#bfe8ff"></small><div class="row"><button id="tn4">＋ 4 players</button><button id="tn8">＋ 8 players</button></div><div id="tl" style="font-size:12px">…</div></div>
 <div id="chat" class="card"><div class="row" style="align-items:center;margin:0"><b>💬 Lobby Chat</b><span id="onl" style="text-align:right;font-size:12px;color:#9be3ff"></span></div><div id="cl"></div><div class="row" style="margin:0"><input id="ci" maxlength="120" placeholder="Mag-chat…" style="margin:0"><button id="cs" style="flex:0 0 70px">Send</button></div></div>
 <div id="modal" class="hide"><div id="mbox"></div></div>
@@ -274,11 +275,11 @@ $('nm').value=prof.name||'';
 const getName=()=>{myName=acct?acct.name:($('nm').value||'Player').trim().slice(0,16)||'Player';prof.name=myName;saveProf();return myName};
 const need=()=>{if(!db){ls('Firebase failed to load.');return 0}return 1};
 $('cr').onclick=()=>{if(!need())return;if(!acct){authModal(0);return}getName();mode=sel;teamSize=TS[mode];roomId=forceCode||genCode();myTeam='A';mySlot=1;hostId=myId;roomRef=db.ref('tetrisRooms/'+roomId);
- roomRef.set({createdAt:Date.now(),status:'waiting',mode,teamSize,hostId:myId,teamCounts:{A:1,B:0},players:{[myId]:{name:myName,team:'A',slot:1,joined:true}},...(TM?{tm:{a:TM.a,b:TM.b}}:{})}).then(()=>{roomRef.child('players/'+myId).onDisconnect().remove();if(!TM)lobbyRef=db.ref('tetrisLobby/'+roomId);if(!TM)lobbyRef.set({code:roomId,host:myName,mode,size:mode==='FFA'?10:teamSize*2,n:1,st:'waiting',t:Date.now()});if(!TM)lobbyRef.onDisconnect().remove();enterWait()}).catch(e=>ls('Error: '+e.message))};
+ roomRef.set({createdAt:Date.now(),status:'waiting',mode,teamSize,hostId:myId,teamCounts:{A:1,B:0},players:{[myId]:{name:myName,team:'A',slot:1,joined:true}},...(TM?{tm:{a:TM.a,b:TM.b}}:{})}).then(()=>{roomRef.child('players/'+myId).onDisconnect().remove();lobbyRef=null;if(!TM&&PUB())lobbyRef=db.ref('tetrisLobby/'+roomId);if(!TM&&PUB())lobbyRef.set({code:roomId,host:myName,mode,size:mode==='FFA'?10:teamSize*2,n:1,st:'waiting',t:Date.now()});if(!TM&&PUB())lobbyRef.onDisconnect().remove();enterWait()}).catch(e=>ls('Error: '+e.message))};
 $('jn').onclick=()=>{if(!need())return;if(!acct){authModal(0);return}const code=($('jc').value||'').trim().toUpperCase();if(!code){ls('Enter a room code.');return}getName();const ref=db.ref('tetrisRooms/'+code);
  ref.get().then(s=>{if(!s.exists()){ls('Room not found.');return}const d=s.val();if(d.tm&&acct&&acct.u!==d.tm.a&&acct.u!==d.tm.b){startSpec(code,d);return}if(d.status!=='waiting'){ls('Match na-start na — manonood ka bilang spectator.');startSpec(code,d);return}
   roomId=code;roomRef=ref;mode=d.mode||'1v1';teamSize=d.teamSize||TS[mode];hostId=d.hostId;ls('');
-  if(FFA())joinTeam('A');else if(TJOIN){TJOIN=0;joinTeam('B')}else teamChoice(d)})};
+  if(FFA())joinTeam('A');else if(TJOIN){TJOIN=0;joinTeam('B')}else if(window.AUTOJ){window.AUTOJ=0;const c=d.teamCounts||{A:0,B:0};joinTeam(c.A<=c.B&&c.A<teamSize?'A':(c.B<teamSize?'B':'A'))}else teamChoice(d)})};
 $('sp').onclick=()=>{if(!need())return;if(!acct){authModal(0);return}const code=($('jc').value||'').trim().toUpperCase();if(!code){ls('Enter a room code.');return}getName();
  db.ref('tetrisRooms/'+code).get().then(s=>{if(!s.exists()){ls('Room not found.');return}ls('');startSpec(code,s.val())})};
 /* SPECTATOR: read-only, walang sinusulat sa Firebase; pwede kahit started na ang match */
@@ -334,7 +335,7 @@ function buildOpps(){panels={};$('opps').classList.remove('one');const o=Object.
  o.forEach(([i,p])=>{const e=$('o_'+i);avatar(e.querySelector('.av'),p.name);panels[i]=e.querySelector('canvas').getContext('2d')})}
 function drawOpps(){for(const i in panels){const d=players[i];if(!d)continue;const rows=d.board?A(d.board).map(r=>String(r).split(',').map(c=>c==='0'?'':c)):[];
  let pc=null;if(d.cur&&d.cur.m){const cells=[];A(d.cur.m).forEach((row,y)=>A(row).forEach((v,x)=>{if(v)cells.push([x,y])}));pc={cells,col:d.cur.color,x:d.cur.x,y:d.cur.y}}
- paint(panels[i],rows,10,pc);const o=$('o_'+i);o.querySelector('.sc').textContent=d.score||0;o.classList.toggle('out',!!d.gameOver)}}
+ paint(panels[i],rows,10,pc,null,d.cos);const o=$('o_'+i);o.querySelector('.sc').textContent=d.score||0;o.classList.toggle('out',!!d.gameOver)}}
 function board2(){}
 /* result screen: random "haha vovo" salita pag talo */
 function result(win,final){
@@ -366,7 +367,7 @@ function checkEnd(){if(ended||!running||!ready)return;
  result(win,1)}
 $('again').onclick=()=>{$('again').classList.add('hide');if(AIM){startAI(PR?-1:aiLv);return}if(hostId!==myId||!roomRef)return;roomRef.child('players').get().then(s=>{const p=s.val()||{},u={};Object.keys(p).forEach(i=>{u['players/'+i+'/gameOver']=false;u['players/'+i+'/score']=0;u['players/'+i+'/lines']=0;u['players/'+i+'/incomingGarbage']=0});u.status='starting';roomRef.update(u)})};
 function push(f){const n=performance.now();if(!roomRef||!G1||(!f&&n-lastSync<80))return;lastSync=n;const g=G1,p=g.p;
- roomRef.child('players/'+myId).update({board:g.b.map(w=>w.map(c=>c?(COL[c]||c):'0').join(',')),cur:{m:mat(p.t,p.r),color:COL[p.t],x:p.x,y:p.y},score:g.sc,lines:g.ln,gameOver:!!g.dead,name:myName,team:myTeam,slot:mySlot})}
+ roomRef.child('players/'+myId).update({board:g.b.map(w=>w.map(c=>c?(COL[c]||c):'0').join(',')),cur:{m:mat(p.t,p.r),color:COL[p.t],x:p.x,y:p.y},score:g.sc,lines:g.ln,gameOver:!!g.dead,name:myName,team:myTeam,slot:mySlot,cos:window.mkxCos||null})}
 function done(a){const g=G1,e=g.ev;if(g.m&&!(e&&e.pc))fx(g.m);fxLock(g);if(a>0)send(a);push(1);if(g.dead){fx('K.O.');snd(100,.5,'sawtooth',.08)}}
 function send(n){
  if(AIM){if(GA&&!GA.dead){GA.inc+=n;atk('ai',n)}return}
@@ -530,7 +531,7 @@ $('tn4').onclick=()=>tCreate(4);$('tn8').onclick=()=>tCreate(8);
 /* online rooms list (lightweight index: tetrisLobby) */
 function lobbyList(){db.ref('tetrisLobby').on('value',s=>{const L=Object.values(s.val()||{}).filter(r=>r&&Date.now()-r.t<6*36e5).sort((a,b)=>b.t-a.t);
  $('rl').innerHTML=L.length?L.map(r=>`<div class="rm"><span><b>${esc(r.code)}</b> ${esc(r.mode)} · ${esc(r.host)} · ${r.n}/${r.size} ${r.st==='waiting'?'🟢':'🔴'}</span><button data-c="${esc(r.code)}">${r.st==='waiting'?'Join':'👁 Watch'}</button></div>`).join(''):'Walang open rooms — gumawa ng room!'})}
-$('rl').onclick=e=>{const c=e.target.dataset.c;if(c){$('jc').value=c;$('jn').click()}};
+$('rl').onclick=e=>{const c=e.target.dataset.c;if(c){$('jc').value=c;window.AUTOJ=1;setTimeout(()=>window.AUTOJ=0,3000);$('jn').click()}};
 function presence(){const r=db.ref('tetrisOnline/'+myId);db.ref('.info/connected').on('value',s=>{if(s.val()){r.onDisconnect().remove();r.set(1)}});db.ref('tetrisOnline').on('value',s=>{$('onl').textContent='🟢 '+s.numChildren()+' online'})}
 function chatInit(){const L=$('cl');db.ref('tetrisChat').limitToLast(40).on('child_added',s=>{const d=s.val()||{},e=document.createElement('div');e.innerHTML='<b></b> <span></span>';e.firstChild.textContent=String(d.n||'?')+':';e.lastChild.textContent=String(d.m||'');L.appendChild(e);while(L.children.length>60)L.removeChild(L.firstChild);L.scrollTop=L.scrollHeight;if(chatLive&&$('chat').classList.contains('hide')&&!$('cbt').classList.contains('hide')){unread++;$('cbd').textContent=unread;$('cbd').classList.remove('hide')}})}
 function chatSend(){const i=$('ci'),m=i.value.trim().slice(0,120);if(!m||!db||Date.now()-lastChat<1200)return;lastChat=Date.now();
@@ -706,7 +707,7 @@ let cat=LS('mkx_cat')||DEFC(),SEL=LS('mkx_sel')||{},SKIN,MAP,BG,EFF,LB=0;
 const fix=()=>{const d=DEFC();for(const k in CK)if(!Array.isArray(cat[k])||!cat[k].length)cat[k]=d[k]};fix();
 const mig=()=>{if(!cat.effects.some(e=>e.id==='cat')&&!LS('mkx_catdel'))cat.effects.push({id:'cat',name:'Cat 🐱',type:'cat',color:'#ffb3d9',on:true})};mig();
 const pick=c=>{const on=cat[c].filter(i=>i.on!==false);return on.find(i=>i.id===SEL[CK[c]])||on[0]||DEFC()[c][0]};
-function apply(){SKIN=pick('skins');MAP=pick('maps');BG=pick('bgs');EFF=pick('effects');
+function apply(){SKIN=pick('skins');MAP=pick('maps');BG=pick('bgs');EFF=pick('effects');window.mkxCos={s:SKIN.id,m:MAP.id,f:EFF.id};
  const b=document.body;b.style.background=BG.css||'';b.style.backgroundAttachment='fixed';
  const g=$('bgfx');if(g)g.style.display=BG.blocks===false?'none':'';$('bc').style.borderColor=MAP.accent||''}
 /* ---------- renderer (replaces cell + paint; gameplay untouched) ---------- */
@@ -741,7 +742,7 @@ function fg(c,W,H,s,T){const E=EFF,col=E.color||'#fff';c.save();
  else if(E.type==='cat'){c.font=`${s*.8}px serif`;c.textAlign='center';c.textBaseline='middle';for(let i=0;i<3;i++){const p=(T*.1+i/3)%1;c.globalAlpha=Math.sin(p*Math.PI)*.3;c.fillText('🐾',(i%2?.3:.7)*W+Math.sin(T*.5+i)*s*.3,H*(1-p))}c.globalAlpha=.6;c.fillText(T%4<.12?'😺':'🐱',s*.7,s*.7)}
  else if(E.type==='rainbow'){c.strokeStyle=`hsl(${T*90%360},95%,60%)`;c.lineWidth=3;c.globalAlpha=.9;c.strokeRect(1.5,1.5,W-3,H-3)}
  c.restore()}
-paint=function(c,rows,s,pc,gy){const M=MAP,W=s*10,H=s*20,T=Date.now()/1000;
+const paintI=function(c,rows,s,pc,gy,sm){const M=MAP,W=s*10,H=s*20,T=Date.now()/1000;
  if(EFF.type==='lightning'){const p=T%2.4;LB=p<.2?1-p/.2:0}else LB=0;
  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,M.bg);g.addColorStop(1,M.bg2||M.bg);c.fillStyle=g;c.fillRect(0,0,W,H);
  if(EFF.type==='galaxy')galaxy(c,W,H,T,s);
@@ -750,7 +751,9 @@ paint=function(c,rows,s,pc,gy){const M=MAP,W=s*10,H=s*20,T=Date.now()/1000;
  for(let y=0;y<20;y++)for(let x=0;x<10;x++){const k=rows[y]&&rows[y][x];if(k)cell(c,k,x*s,y*s,s)}
  if(pc){if(gy!=null&&gy!==pc.y)for(const[a,b]of pc.cells)cell(c,pc.col,(pc.x+a)*s,(gy+b)*s,s,.25);
   for(const[a,b]of pc.cells)if(pc.y+b>=0)cell(c,pc.col,(pc.x+a)*s,(pc.y+b)*s,s)}
- if(s>=20)fg(c,W,H,s,T)};
+ if(s>=20||sm)fg(c,W,H,s,T)};
+const byId=(c,id)=>cat[c].find(i=>i.id===id&&i.on!==false);
+paint=function(c,rows,s,pc,gy,cos){if(!cos||typeof cos!=='object')return paintI(c,rows,s,pc,gy);const sv=[SKIN,MAP,EFF];try{SKIN=byId('skins',cos.s)||SKIN;MAP=byId('maps',cos.m)||MAP;EFF=byId('effects',cos.f)||EFF;return paintI(c,rows,s,pc,gy,1)}finally{[SKIN,MAP,EFF]=sv}};
 /* ---------- persistence ---------- */
 function persist(){LS('mkx_cat',cat);const m=$('ams');
  if(typeof db!=='undefined'&&db)db.ref('mkxShop/catalog').set(JSON.stringify(cat)).then(()=>{if(m)m.textContent='✅ Saved — live for all players'}).catch(()=>{if(m)m.textContent='⚠ Saved on this device only (Firebase rules blocked the write)'});
@@ -804,6 +807,7 @@ $('adx').onclick=()=>$('admm').classList.add('hide');
 $('admb').onclick=()=>{$('admm').classList.remove('hide');ed=null;rAdm()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('shopm').classList.add('hide');$('admm').classList.add('hide')}});
 /* ---------- room-code lobby helpers ---------- */
+let VIS='pub';window.PUB=()=>VIS==='pub';$('vis').onclick=e=>{const v=e.target.dataset.v;if(!v)return;VIS=v;$('vis').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))};
 window.genCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.random()*A.length|0];return s};
 $('jc').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')};
 $('jc').addEventListener('keydown',e=>{if(e.key==='Enter')$('jn').click()});
