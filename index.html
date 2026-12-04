@@ -108,6 +108,7 @@ body[class*=fx-] #bgfx i{opacity:.28}body[class*=fx-] #bgfx::after{box-shadow:0 
 
 <div id="lobby" class="card">
  <div id="acct" style="margin-bottom:8px"></div>
+ <div class="row hide" id="pfp"><div class="av" id="pfi" style="width:40px;height:40px;font-size:20px"></div><button id="pfu">📷 Upload profile pic (optional)</button><button id="pfx" class="hide">✕</button><input type="file" id="pff" accept="image/*" class="hide"></div>
  <div class="row" id="hb"><button id="bk">🏆 Top Rank</button><button id="bs" style="background:linear-gradient(#ff7eb3,#e0457b)">💖 Support me</button><button id="shopb" style="background:linear-gradient(#a855f7,#6d28d9)">🛍 Shop</button><button id="admb" style="flex:0 0 44px">🔧</button></div>
  <label>Display name</label><input id="nm" maxlength="16" placeholder="Player">
  <label>✨ Visual effects (eye-friendly)</label><div class="row" id="fxm"></div>
@@ -259,7 +260,7 @@ const mat=(t,r)=>{const n=P[t][0],m=Array.from({length:n},()=>Array(n).fill(0));
 /* ---------- local profile (device only) ---------- */
 let prof={name:'',xp:0,w:0,l:0};try{prof=Object.assign(prof,JSON.parse(localStorage.getItem('mkx_prof')||'{}'))}catch(e){}
 const saveProf=()=>{try{localStorage.setItem('mkx_prof',JSON.stringify(prof))}catch(e){}};
-const avatar=(el,n)=>{let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))%360;el.style.background=`hsl(${h},65%,42%)`;el.textContent=(String(n)[0]||'?').toUpperCase()};
+const avatar=(el,n,pic)=>{let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))%360;if(typeof pic==='string'&&pic.startsWith('data:image/')){el.style.background=`url("${pic}") center/cover`;el.textContent='';return}el.style.background=`hsl(${h},65%,42%)`;el.textContent=(String(n)[0]||'?').toUpperCase()};
 const level=()=>1+(prof.xp/150|0),RN=['ROOKIE','AMATEUR','PRO','ELITE','LEGEND'];
 /* ---------- network: existing tetrisRooms schema only ---------- */
 const myId='p_'+Math.random().toString(36).slice(2,9);
@@ -286,7 +287,7 @@ $('sp').onclick=()=>{if(!need())return;if(!acct){authModal(0);return}const code=
 function startSpec(code,d){SPEC=1;roomId=code;roomRef=db.ref('tetrisRooms/'+code);mode=d.mode||'1v1';teamSize=d.teamSize||TS[mode];hostId=d.hostId;players=d.players||{};myTeam=mySlot=null;
  started=1;ended=0;running=0;ready=1;resDone=0;G1=null;SK='';
  document.body.classList.add('spec');show('game');$('res').classList.add('hide');
- $('mn').textContent=myName+' 👁';avatar($('mav'),myName);$('mr').textContent='SPECTATOR';$('stars').textContent='';$('rc').textContent=roomId;$('tm').textContent='LIVE';
+ $('mn').textContent=myName+' 👁';avatar($('mav'),myName,window.MYPIC);$('mr').textContent='SPECTATOR';$('stars').textContent='';$('rc').textContent=roomId;$('tm').textContent='LIVE';
  pH=s=>{players=s.val()||{};const k=Object.keys(players).sort().join();if(k!==SK){SK=k;buildOpps();$('opps').classList.add('spec')}drawOpps()};
  roomRef.child('players').on('value',pH);
  sH=s=>{const v=s.val();$('tm').textContent=v==='ended'?'END':'LIVE';if(v==='ended'){const w=Object.values(players).filter(p=>!p.gameOver).map(p=>p.name);$('mr').textContent=w.length?('Winner: '+w.join(', ')).slice(0,40):'Match ended'}else $('mr').textContent='SPECTATOR'};
@@ -326,30 +327,30 @@ $('wl').onclick=$('lv0').onclick=$('back').onclick=cleanup;
 $('spec').onclick=()=>$('res').classList.add('hide');
 /* ---------- match ---------- */
 function startMatch(){started=1;ended=0;running=0;ready=0;resDone=0;lostShown=0;fxReset();DIRTY=0;G1=new Game();G1.pl=1;show('game');$('res').classList.add('hide');$('spec').classList.add('hide');
- $('mn').textContent=myName;avatar($('mav'),myName);const lv=level(),st=Math.min(5,Math.ceil(lv/2));$('mr').textContent=`RANK ${lv} (${RN[st-1]})`;$('stars').textContent='★'.repeat(st)+'☆'.repeat(5-st);$('rc').textContent=roomId;bnr();
+ $('mn').textContent=myName;avatar($('mav'),myName,window.MYPIC);const lv=level(),st=Math.min(5,Math.ceil(lv/2));$('mr').textContent=`RANK ${lv} (${RN[st-1]})`;$('stars').textContent='★'.repeat(st)+'☆'.repeat(5-st);$('rc').textContent=roomId;bnr();
  roomRef.child('players').get().then(s=>{players=s.val()||{};if(players[myId]){myTeam=players[myId].team;mySlot=players[myId].slot}buildOpps();ready=1});
  let n=3;fx(n);const iv=setInterval(()=>{n--;if(n>0)fx(n);else{clearInterval(iv);fx('GO!');snd(660,.2);running=1;t0=last=performance.now();push(1);raf=requestAnimationFrame(loop)}},700)}
 function fx(t){const f=$('fx'),c=typeof t==='number'||t==='GO!',ts=/T-SPIN/.test(t);f.textContent=t;f.style.color=ts?'#e0a8ff':t==='GO!'?'#9be8b0':'';f.className='';void f.offsetWidth;f.className='s'+(c?' c':ts?' t':'');if(c){ring(140,280,t==='GO!'?'#9be8b0':'#9bd8ff');burst(140,280,'#fff',12,5,0)}}
 function buildOpps(){panels={};$('opps').classList.remove('one');const o=Object.entries(players).filter(([i])=>i!==myId).sort((a,b)=>(!FFA()&&a[1].team===myTeam?0:1)-(!FFA()&&b[1].team===myTeam?0:1)||(a[1].slot||0)-(b[1].slot||0));
  $('opps').innerHTML=o.map(([i,p])=>`<div class="opp ${!FFA()&&p.team===myTeam?'ally':''}" id="o_${i}"><div class="oh"><div class="av"></div><span>${esc(p.name)}${p.rp!=null?' '+tier(p.rp).ico+(p.pos?'#'+p.pos:''):''}</span></div><canvas width="100" height="200"></canvas><div class="sc">0</div></div>`).join('');
- o.forEach(([i,p])=>{const e=$('o_'+i);avatar(e.querySelector('.av'),p.name);panels[i]=e.querySelector('canvas').getContext('2d')})}
+ o.forEach(([i,p])=>{const e=$('o_'+i);avatar(e.querySelector('.av'),p.name,p.pic);panels[i]=e.querySelector('canvas').getContext('2d')})}
 function drawOpps(){for(const i in panels){const d=players[i];if(!d)continue;const rows=d.board?A(d.board).map(r=>String(r).split(',').map(c=>c==='0'?'':c)):[];
  let pc=null;if(d.cur&&d.cur.m){const cells=[];A(d.cur.m).forEach((row,y)=>A(row).forEach((v,x)=>{if(v)cells.push([x,y])}));pc={cells,col:d.cur.color,x:d.cur.x,y:d.cur.y}}
  paint(panels[i],rows,10,pc,null,d.cos);const o=$('o_'+i);o.querySelector('.sc').textContent=d.score||0;o.classList.toggle('out',!!d.gameOver)}}
 function board2(){}
 /* result screen: random "haha vovo" salita pag talo */
 function result(win,final){
- if(!resDone){resDone=1;
+ if(!resDone){resDone=1;window.mkTot='';
   const pool=LOSE.slice();if(teamSize>1&&!FFA())pool[0]='HAHA VOVO TEAM! 🤣';
   taunt=pool[Math.random()*pool.length|0];
   if(PR){taunt='GAME OVER';rsubTxt=`Free Play · Score ${G1.sc} · Lines ${G1.ln} · Time ${$('tm').textContent} (walang XP)`;snd(120,.5,'sawtooth',.08)}
   else{
-  const xp=(win?60:20)+(G1?G1.ln*2:0)+(AIM&&win?[0,10,25,45][aiLv]:0);prof.xp+=xp;win?prof.w++:prof.l++;saveProf();const rk=!AIM&&!PR&&acct&&db;if(rk)addRank(win,xp,!DIRTY);if(TM&&win&&final)tWin(TM.code,TM.mid,acct.u);
-  rsubTxt=`${AIM?'vs AI '+AIC[aiLv].name+' · ':''}+${xp} XP · Lv ${level()} · ${prof.w}W/${prof.l}L (this device)`+(rk?(DIRTY?' · unranked (XP saved)':' · RP '+(win?'+30':'-20')):'');
+  const cheat=!!DIRTY,xp=cheat?0:(win?60:20)+(G1?G1.ln*2:0)+(AIM&&win?[0,10,25,45][aiLv]:0);prof.xp+=xp;saveProf();const rk=!AIM&&!PR&&acct&&db;if(!cheat&&acct&&db){if(rk)addRank(win,xp,true);else addRank(null,xp,false)}if(TM&&win&&final)tWin(TM.code,TM.mid,acct.u);
+  rsubTxt=(AIM?'vs AI '+AIC[aiLv].name+' · ':'')+(cheat?'Cheat menu used — walang XP / W-L / RP':'+'+xp+' XP'+(rk?'':' (AI: XP lang, walang W/L)'));
   snd(win?880:120,.5,win?'triangle':'sawtooth',.08)}}
  $('again').textContent=PR?'Play Again':'Rematch';
  const t=win?'YOU WIN!':taunt;$('rt').textContent=t;$('rt').classList.toggle('long',t.length>22);
- let sub=rsubTxt;
+ let sub=rsubTxt+(window.mkTot||'');
  if(final){$('again').classList.toggle('hide',hostId!==myId||!!TM);$('spec').classList.add('hide');if(hostId!==myId)sub+=' — waiting for host to rematch'}
  else{$('again').classList.add('hide');$('spec').classList.remove('hide');sub+=' — pwede ka pang manood (Spectate)'}
  $('rsub').textContent=sub;$('res').classList.remove('hide')}
@@ -484,7 +485,7 @@ function acctUI(){
  if(db)db.ref('tetrisTop/'+acct.u).get().then(s=>{const d=s.val();if(!d||!acct)return;MY={rp:d.rp||0,xp:d.xp||0,w:d.w||0,l:d.l||0};prof.xp=MY.xp;prof.w=MY.w;prof.l=MY.l;saveProf();acctBar()}).catch(()=>{})}
 $('acct').onclick=e=>{if(e.target.id==='alo'){acct=null;try{localStorage.removeItem('mkx_acct')}catch(x){}acctUI();authModal(0)}};
 /* rank points: online matches lang, hindi counted pag may cheat. Win +30 RP, Loss -20 RP (hindi bababa sa 0) */
-function addRank(win,xp,rk){if(!acct||!db)return;const u=acct,d=rk?(win?30:-20):0;db.ref('tetrisTop/'+u.u).transaction(c=>{c=c||{name:u.name,xp:0,w:0,l:0,rp:0};c.name=u.name;c.xp=(c.xp||0)+xp;c.rp=Math.max(0,(c.rp||0)+d);if(win)c.w=(c.w||0)+1;else c.l=(c.l||0)+1;return c}).then(r=>{const v=r.snapshot.val();if(v){MY={rp:v.rp||0,xp:v.xp||0,w:v.w||0,l:v.l||0};prof.xp=MY.xp;if(acct)acctBar()}})}
+function addRank(win,xp,rk){if(!acct||!db)return;const u=acct,d=rk?(win?30:-20):0;db.ref('tetrisTop/'+u.u).transaction(c=>{c=c||{name:u.name,xp:0,w:0,l:0,rp:0};c.name=u.name;c.xp=(c.xp||0)+xp;c.rp=Math.max(0,(c.rp||0)+d);if(win===true)c.w=(c.w||0)+1;else if(win===false)c.l=(c.l||0)+1;return c}).then(r=>{const v=r.snapshot.val();if(v){MY={rp:v.rp||0,xp:v.xp||0,w:v.w||0,l:v.l||0};prof.xp=MY.xp;if(acct)acctBar();window.mkAfter&&mkAfter(v)}})}
 /* ---------- TOURNAMENT (single-elimination 1v1, high rank lang) ---------- */
 const tnm=(d,u)=>u?((d.p&&d.p[u]&&d.p[u].n)||u):'—';
 function tOff(){if(tref){tref.off();tref=null}}
@@ -649,7 +650,7 @@ function startAI(lv){if(!acct){authModal(0);return}getName();AIM=1;PR=lv<0?1:0;i
  started=1;ended=0;running=0;ready=0;resDone=0;lostShown=0;players={};H.dir=0;soft=0;
  fxReset();DIRTY=0;G1=new Game();G1.pl=1;GA=PR?null:new Game();AI={plan:null,pid:-1,acc:0,thinkAt:0,stuck:0,sig:'',has:0};
  show('game');$('res').classList.add('hide');$('spec').classList.add('hide');
- $('mn').textContent=myName;avatar($('mav'),myName);const rl=level(),st=Math.min(5,Math.ceil(rl/2));$('mr').textContent=`RANK ${rl} (${RN[st-1]})`;$('stars').textContent='★'.repeat(st)+'☆'.repeat(5-st);$('rc').textContent=PR?'FREE':'VS AI';bnr();
+ $('mn').textContent=myName;avatar($('mav'),myName,window.MYPIC);const rl=level(),st=Math.min(5,Math.ceil(rl/2));$('mr').textContent=`RANK ${rl} (${RN[st-1]})`;$('stars').textContent='★'.repeat(st)+'☆'.repeat(5-st);$('rc').textContent=PR?'FREE':'VS AI';bnr();
  const o=$('opps');o.classList.add('one');
  if(PR){o.innerHTML='';panels={};ready=1}else{
  o.innerHTML=`<div class="opp" id="o_ai"><div class="oh"><div class="av"></div><span>🤖 AI ${AIC[aiLv].name}</span></div><canvas width="140" height="280"></canvas><div class="sc">0</div></div>`;
@@ -843,9 +844,31 @@ const _sh=show;show=function(x){_sh(x);if(x==='lobby'){setChat('');setTimeout(re
 /* rank / W-L / leaderboard position shown to everyone in the room */
 window.MYPOS=0;let posT=0;
 async function refPos(){try{if(!acct||!db||Date.now()-posT<30000)return;posT=Date.now();const s=await db.ref('tetrisTop').get(),L=Object.entries(s.val()||{}).map(([k,p])=>({k,rp:p.rp||0,xp:p.xp||0})).sort((a,b)=>b.rp-a.rp||b.xp-a.xp),i=L.findIndex(p=>p.k===acct.u);window.MYPOS=i>=0?i+1:0}catch(e){}}
-window.mkStat=()=>({rp:MY.rp||0,w:MY.w||0,l:MY.l||0,pos:window.MYPOS||0});
-window.mkLine=r=>{if(r.rp==null)return'';const t=tier(r.rp);return `<br><small style="color:${t.col}">${t.label} · ${r.w||0}W/${r.l||0}L${r.pos?' · #'+r.pos+' sa leaderboard':''}</small>`};
-window.plInfo=p=>esc(p.name)+(p.rp==null?'':window.mkLine(p).replace(' sa leaderboard',''));
+window.mkStat=()=>({rp:MY.rp||0,w:MY.w||0,l:MY.l||0,pos:window.MYPOS||0,pic:window.MYPIC||null});
+const okPic=p=>typeof p==='string'&&p.startsWith('data:image/')&&p.length<20000;
+window.mkImg=p=>okPic(p)?`<img class="pp" src="${p}">`:'';
+window.mkLine=(r,np)=>{if(r.rp==null)return'';const t=tier(r.rp);return `<br>${np?'':mkImg(r.pic)}<small style="color:${t.col}">${t.label} · ${r.w||0}W/${r.l||0}L${r.pos?' · #'+r.pos+' sa leaderboard':''}</small>`};
+window.plInfo=p=>mkImg(p.pic)+esc(p.name)+(p.rp==null?'':mkLine(p,1).replace(' sa leaderboard',''));
+/* accurate stats: server (tetrisTop) is the source of truth */
+const _rs=result;result=function(w,f){window.mkLast=[w,f];_rs(w,f)};
+const _ar=addRank;addRank=function(w,x,r){window.mkRp0=MY.rp||0;_ar(w,x,r)};
+window.mkAfter=v=>{const d=(v.rp||0)-(window.mkRp0||0);window.mkTot=` · Lv ${1+(v.xp/150|0)} · EXP ${v.xp%150}/150 · ${v.w||0}W/${v.l||0}L`+(d?` · RP ${d>0?'+':''}${d} (${v.rp||0})`:'');
+ if(!$('res').classList.contains('hide')&&window.mkLast)result(...window.mkLast);
+ posT=0;refPos().then(()=>{try{if(roomRef&&!SPEC&&players&&players[myId])roomRef.child('players/'+myId).update(mkStat())}catch(e){}})};
+const _cl=cleanup;cleanup=function(){if(running&&!ended&&!resDone&&!SPEC&&!AIM&&!PR&&acct&&db&&roomRef&&G1&&!G1.dead&&!DIRTY){resDone=1;addRank(false,0,true)}_cl()};$('wl').onclick=$('lv0').onclick=$('back').onclick=cleanup;
+/* optional profile picture */
+const pcss=document.createElement('style');pcss.textContent='.pp{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:4px}#pfp{align-items:center;margin:0 0 8px!important}#pfp>*{flex:none!important}#pfp #pfu{flex:1!important}';document.head.appendChild(pcss);
+window.MYPIC=null;
+function picUI(){const row=$('pfp');row.classList.toggle('hide',!acct);if(!acct)return;avatar($('pfi'),acct.name,window.MYPIC);$('pfx').classList.toggle('hide',!window.MYPIC);$('pfu').textContent=window.MYPIC?'📷 Change profile pic':'📷 Upload profile pic (optional)'}
+function loadPic(){window.MYPIC=null;if(!acct){picUI();return}const k='mkx_pic_'+acct.u,u=acct.u;try{const v=localStorage.getItem(k);if(okPic(v))window.MYPIC=v}catch(e){}picUI();
+ if(db)db.ref('tetrisPics/'+u).get().then(s=>{const v=s.val();if(acct&&acct.u===u&&okPic(v)){window.MYPIC=v;try{localStorage.setItem(k,v)}catch(e){}picUI()}}).catch(()=>{})}
+function savePic(d){window.MYPIC=d;try{localStorage.setItem('mkx_pic_'+acct.u,d)}catch(e){}picUI();if(db)db.ref('tetrisPics/'+acct.u).set(d).catch(()=>ls('Hindi ma-save online ang pic (check Firebase rules) — naka-save lang sa device.'))}
+$('pfu').onclick=()=>$('pff').click();
+$('pff').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||!/^image\//.test(f.type)||!acct)return;const im=new Image(),url=URL.createObjectURL(f);
+ im.onload=()=>{const S=56,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(url);savePic(c.toDataURL('image/jpeg',.7))};
+ im.onerror=()=>URL.revokeObjectURL(url);im.src=url};
+$('pfx').onclick=()=>{window.MYPIC=null;try{localStorage.removeItem('mkx_pic_'+acct.u)}catch(e){}picUI();if(db)db.ref('tetrisPics/'+acct.u).remove().catch(()=>{})};
+const _au=acctUI;acctUI=function(){_au();loadPic()};loadPic();
 setTimeout(refPos,2500);
 apply();
 })();
