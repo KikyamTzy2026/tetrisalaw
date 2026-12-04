@@ -205,9 +205,9 @@ class Game{
  bag(){while(this.q.length<7){const a=[...'IOTSZJL'];for(let i=6;i;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}this.q.push(...a)}}
  spawn(t){this.pid=(this.pid||0)+1;this.bag();t=t||this.q.shift();this.bag();this.p={t,r:0,x:3,y:0};this.tsp=0;this.gt=0;this.rs=0;this.acc=0;if(this.hit(t,0,3,0)){const o=[-1,-2].find(y=>!this.hit(t,0,3,y));if(o==null)this.dead=1;else this.p.y=o}
   if(CHEAT.give&&this.pl&&!this.dead)this.rig()}
- rig(){const grid=bGrid(this),p=this.p,a=bBest(grid,p.t,null);if(!a)return;const d=bDrop(grid,p.t,a.r,a.x);if(!d)return;
-  const L=[...'IOTSZJL'].map(t=>{const b=bBest(d.g,t,null);return[t,(b?b.s:-1e9)+Math.random()*1.5]}).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);
-  const h=this.rg||(this.rg=[]),u=Math.random(),i=u<.45?0:u<.75?1:u<.9?2:3+(Math.random()*4|0);let t=L[i];
+ rig(){if(Math.random()>.55)return;const grid=bGrid(this),p=this.p,a=bBest(grid,p.t,null);if(!a)return;const d=bDrop(grid,p.t,a.r,a.x);if(!d)return;
+  const L=[...'IOTSZJL'].map(t=>{const b=bBest(d.g,t,null);return[t,(b?b.s:-1e9)+Math.random()*2.5]}).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);
+  const h=this.rg||(this.rg=[]),u=Math.random(),i=u<.3?0:u<.55?1:u<.75?2:3+(Math.random()*4|0);let t=L[i];
   if(h.length>1&&h[h.length-1]===t&&h[h.length-2]===t)t=L[(i+1)%7];h.push(t);if(h.length>4)h.shift();this.q[0]=t}
  hit(t,r,x,y){return SH[t][r].some(([a,c])=>{const X=x+a,Y=y+c;return X<0||X>9||Y>19||(Y>=0&&this.b[Y][X])})}
  reset(){if(this.rs++<15)this.gt=0}
@@ -341,8 +341,8 @@ function result(win,final){
   taunt=pool[Math.random()*pool.length|0];
   if(PR){taunt='GAME OVER';rsubTxt=`Free Play · Score ${G1.sc} · Lines ${G1.ln} · Time ${$('tm').textContent} (walang XP)`;snd(120,.5,'sawtooth',.08)}
   else{
-  const xp=(win?60:20)+(G1?G1.ln*2:0)+(AIM&&win?[0,10,25,45][aiLv]:0);prof.xp+=xp;win?prof.w++:prof.l++;saveProf();const rk=!AIM&&!PR&&acct&&db;if(rk&&!DIRTY)addRank(win,xp);if(TM&&win&&final)tWin(TM.code,TM.mid,acct.u);
-  rsubTxt=`${AIM?'vs AI '+AIC[aiLv].name+' · ':''}+${xp} XP · Lv ${level()} · ${prof.w}W/${prof.l}L (this device)`+(rk?(DIRTY?' · unranked':' · RP '+(win?'+30':'-20')):'');
+  const xp=(win?60:20)+(G1?G1.ln*2:0)+(AIM&&win?[0,10,25,45][aiLv]:0);prof.xp+=xp;win?prof.w++:prof.l++;saveProf();const rk=!AIM&&!PR&&acct&&db;if(rk)addRank(win,xp,!DIRTY);if(TM&&win&&final)tWin(TM.code,TM.mid,acct.u);
+  rsubTxt=`${AIM?'vs AI '+AIC[aiLv].name+' · ':''}+${xp} XP · Lv ${level()} · ${prof.w}W/${prof.l}L (this device)`+(rk?(DIRTY?' · unranked (XP saved)':' · RP '+(win?'+30':'-20')):'');
   snd(win?880:120,.5,win?'triangle':'sawtooth',.08)}}
  $('again').textContent=PR?'Play Again':'Rematch';
  const t=win?'YOU WIN!':taunt;$('rt').textContent=t;$('rt').classList.toggle('long',t.length>22);
@@ -473,7 +473,7 @@ async function doLogin(n,pw){if(!need())return'Offline — walang koneksyon sa s
 function authModal(reg){const f=!acct;modal(`<h3>${f?'MAKOYX TETRIS':reg?'Register':'Login'}</h3><p style="font-size:13px;margin-bottom:8px;color:#bfe8ff">${f?(reg?'Mag-register para makapaglaro — libre, walang Gmail.':'Mag-login para makapaglaro.'):''}</p><input id="an" maxlength="16" placeholder="Username (pang-login)" autocomplete="username">${reg?'<input id="ad" maxlength="16" placeholder="Display name (makikita ng lahat)">':''}<input id="ap" type="password" maxlength="40" placeholder="Password (min 4)" autocomplete="${reg?'new-password':'current-password'}"><div id="ae" style="color:#ffd84a;font-size:13px;min-height:18px"></div><button class="go" id="ago" style="width:100%">${reg?'Register':'Login'}</button><button id="asw" style="width:100%;margin-top:8px">${reg?'May account na? Login':'Wala pang account? Register'}</button><small style="display:block;margin-top:8px;color:#bfe8ff">Huwag gamitin ang password mo sa ibang site.</small>`,f);
  $('asw').onclick=()=>authModal(!reg);
  $('ago').onclick=async()=>{const e=$('ae');e.textContent='…';try{const n=$('an').value.trim(),p=$('ap').value,m=reg?await doReg(n,p,($('ad').value||'').trim()):await doLogin(n,p);if(m)e.textContent=m}catch(x){e.textContent='Error: '+x.message}}}
-function acctBar(){const t=tier(MY.rp);$('acct').innerHTML=`👤 <b>${esc(acct.name)}</b> <small style="color:#8a90a3">@${esc(acct.u)}</small> <button id="alo" style="padding:5px 10px;font-size:12px;float:right">Logout</button><div style="margin-top:6px;font-size:13px"><span style="color:${t.col}">${t.label}</span> <small style="color:#bfe8ff">· RP ${MY.rp}${t.next?'/'+t.next:' (MAX)'} · ${MY.w}W/${MY.l}L</small></div><div style="height:6px;background:#0c0e14;border-radius:3px;margin-top:4px"><div style="height:100%;width:${Math.round(t.pr*100)}%;background:${t.col};border-radius:3px"></div></div>`;
+function acctBar(){const t=tier(MY.rp);$('acct').innerHTML=`👤 <b>${esc(acct.name)}</b> <small style="color:#8a90a3">@${esc(acct.u)}</small> <button id="alo" style="padding:5px 10px;font-size:12px;float:right">Logout</button><div style="margin-top:6px;font-size:13px"><span style="color:${t.col}">${t.label}</span> <small style="color:#bfe8ff">· RP ${MY.rp}${t.next?'/'+t.next:' (MAX)'} · ${MY.w}W/${MY.l}L</small></div><div style="font-size:12px;color:#9be3ff">Lv ${1+(MY.xp/150|0)} · EXP ${MY.xp%150}/150</div><div style="height:6px;background:#0c0e14;border-radius:3px;margin-top:4px"><div style="height:100%;width:${Math.round(t.pr*100)}%;background:${t.col};border-radius:3px"></div></div>`;
  $('tmin').textContent='('+TIERS[TOURN_MIN][1]+' '+TIERS[TOURN_MIN][0]+'+ lang)'}
 function acctUI(){
  if(!acct){MY={rp:0,xp:0,w:0,l:0};$('acct').innerHTML='';$('nm').value='';$('nm').disabled=true;return}
@@ -481,7 +481,7 @@ function acctUI(){
  if(db)db.ref('tetrisTop/'+acct.u).get().then(s=>{const d=s.val();if(!d||!acct)return;MY={rp:d.rp||0,xp:d.xp||0,w:d.w||0,l:d.l||0};prof.xp=MY.xp;prof.w=MY.w;prof.l=MY.l;saveProf();acctBar()}).catch(()=>{})}
 $('acct').onclick=e=>{if(e.target.id==='alo'){acct=null;try{localStorage.removeItem('mkx_acct')}catch(x){}acctUI();authModal(0)}};
 /* rank points: online matches lang, hindi counted pag may cheat. Win +30 RP, Loss -20 RP (hindi bababa sa 0) */
-function addRank(win,xp){if(!acct||!db)return;const u=acct,d=win?30:-20;db.ref('tetrisTop/'+u.u).transaction(c=>{c=c||{name:u.name,xp:0,w:0,l:0,rp:0};c.name=u.name;c.xp=(c.xp||0)+xp;c.rp=Math.max(0,(c.rp||0)+d);if(win)c.w=(c.w||0)+1;else c.l=(c.l||0)+1;return c}).then(r=>{const v=r.snapshot.val();if(v){MY={rp:v.rp||0,xp:v.xp||0,w:v.w||0,l:v.l||0};if(acct)acctBar()}})}
+function addRank(win,xp,rk){if(!acct||!db)return;const u=acct,d=rk?(win?30:-20):0;db.ref('tetrisTop/'+u.u).transaction(c=>{c=c||{name:u.name,xp:0,w:0,l:0,rp:0};c.name=u.name;c.xp=(c.xp||0)+xp;c.rp=Math.max(0,(c.rp||0)+d);if(win)c.w=(c.w||0)+1;else c.l=(c.l||0)+1;return c}).then(r=>{const v=r.snapshot.val();if(v){MY={rp:v.rp||0,xp:v.xp||0,w:v.w||0,l:v.l||0};prof.xp=MY.xp;if(acct)acctBar()}})}
 /* ---------- TOURNAMENT (single-elimination 1v1, high rank lang) ---------- */
 const tnm=(d,u)=>u?((d.p&&d.p[u]&&d.p[u].n)||u):'—';
 function tOff(){if(tref){tref.off();tref=null}}
